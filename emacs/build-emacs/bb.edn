@@ -2,3 +2,4 @@
  :tasks {:requires ([tasks :refer [build!]])
          build (build!)
          test (shell {:dir "src/emacs/src"} "./emacs --version")}}
+         install (shell {:dir "src/emacs"} "make" "install")}}
