@@ -21,7 +21,8 @@
                        osx-install-dependencies-command (str/join " "
                                                                   (concat ["brew" "install"]
                                                                           osx-dependencies))]
-                   osx-install-dependencies-command)))
+                   [{:extra-env {}
+                     :command osx-install-dependencies-command}])))
 
 (defn generate-build-commands [os]
   (let [git-command {:dir "src"
@@ -69,6 +70,7 @@
   (let [os! (-> (shell {:out :string} "uname -s")
                 :out
                 str/trim)
+        dependency-commands (generate-dependency-installation-commands os!)
         build-commands (generate-build-commands os!)
         git-command (str/join " "
                               ["git"
@@ -117,8 +119,9 @@
         (println "Installing OSX dependencies.")
         (println command)))
     (println os!)
-    (doseq [{:keys [command dir extra-env]} build-commands]
-      (fs/create-dirs dir)
+    (doseq [{:keys [command dir extra-env]} (concat dependency-commands
+                                                    build-commands)]
+      (when dir (fs/create-dirs dir))
       (println (str "Executing: " command))
       (shell {:dir dir :extra-env extra-env} command))))
 
