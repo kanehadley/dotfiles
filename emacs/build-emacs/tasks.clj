@@ -124,7 +124,3 @@
       (when dir (fs/create-dirs dir))
       (println (str "Executing: " command))
       (shell {:dir dir :extra-env extra-env} command))))
-
-(comment
-
-  :rcf)
