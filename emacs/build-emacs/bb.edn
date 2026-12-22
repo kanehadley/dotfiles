@@ -1,0 +1,3 @@
+{:paths ["."]
+ :tasks {:requires ([tasks :refer [build!]])
+         build (build!)}}
