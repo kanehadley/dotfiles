@@ -118,7 +118,7 @@
                                           packages))]
         (println "Installing OSX dependencies.")
         (println command)))
-    (println os!)
+    (println "Operating System Detected: " os!)
     (doseq [{:keys [command dir extra-env]} (concat dependency-commands
                                                     build-commands)]
       (when dir (fs/create-dirs dir))
