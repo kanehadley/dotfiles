@@ -1,0 +1,127 @@
+(ns tasks)
+
+(require '[babashka.fs :as fs])
+(require '[babashka.process :refer [shell]])
+(require '[clojure.string :as str])
+
+(defn generate-dependency-installation-commands [os]
+  (case os
+    (= "Darwin") (let [osx-dependencies ["pkg-config"
+                                         "automake"
+                                         "texinfo"
+                                         "jpeg"
+                                         "giflib"
+                                         "libtiff"
+                                         "jansson"
+                                         "libpng"
+                                         "librsvg"
+                                         "gnutls"
+                                         "libgccjit"
+                                         "tree-sitter"]
+                       osx-install-dependencies-command (str/join " "
+                                                                  (concat ["brew" "install"]
+                                                                          osx-dependencies))]
+                   [{:extra-env {}
+                     :command osx-install-dependencies-command}])))
+
+(defn generate-build-commands [os]
+  (let [git-command {:dir "src"
+                     :extra-env {}
+                     :command (str/join " "
+                                        ["git"
+                                         "clone"
+                                         "--depth"
+                                         "1"
+                                         "--branch"
+                                         "emacs-31"
+                                         "https://git.savannah.gnu.org/git/emacs.git"])}
+        autogen-command {:dir "src/emacs"
+                         :extra-env {"CC" "gcc-15"}
+                         :command "./autogen.sh"}
+        additional-osx-flags ["--with-ns" "--with-xwidgets"]
+        build-flags (cond-> [(str "--prefix=" (fs/path (fs/home)) "/bin")
+                             "--disable-acl"
+                             "--disable-silent-rules"
+                             "--with-gnutls"
+                             "--without-x"
+                             "--with-xml2"
+                             "--without-dbus"
+                             "--without-selinux"
+                             "--without-pop"
+                             "--without-mailutils"
+                             "--with-tree-sitter"
+                             "--with-native-compilation=aot"
+                             "--without-compress-install"]
+                      (= "Darwin" os) (conj additional-osx-flags))
+        configure-command {:dir "src/emacs"
+                           :extra-env {"CFLAGS" "-O2 -march=native"}
+                           :command (str/join " "
+                                              (conj ["./configure"]
+                                                    build-flags))}
+        build-command {:dir "src/emacs"
+                       :extra-env {}
+                       :command "make -j8 bootstrap"}
+        commands [git-command
+                  autogen-command
+                  configure-command
+                  build-command]]
+    commands))
+
+(defn build! []
+  (let [os! (-> (shell {:out :string} "uname -s")
+                :out
+                str/trim)
+        dependency-commands (generate-dependency-installation-commands os!)
+        build-commands (generate-build-commands os!)
+        git-command (str/join " "
+                              ["git"
+                               "clone"
+                               "--depth"
+                               "1"
+                               "--branch"
+                               "emacs-31"
+                               "https://git.savannah.gnu.org/git/emacs.git"])
+        autogen-command "./autogen.sh"
+        additional-osx-flags (if (= "Darwin" os!)
+                               ["--with-ns" "--with-xwidgets"]
+                               [])
+        build-flags (concat ["--disable-acl"
+                             "--disable-silent-rules"
+                             "--with-gnutls"
+                             "--without-x"
+                             "--with-xml2"
+                             "--without-dbus"
+                             "--without-selinux"
+                             "--without-pop"
+                             "--without-mailutils"
+                             "--with-tree-sitter"
+                             "--with-native-compilation=aot"
+                             "--without-compress-install"]
+                            additional-osx-flags)
+        configure-command (str/join " "
+                                    (concat ["./configure"]
+                                            build-flags))
+        build-command "make -j8 bootstrap"]
+    (when (= "Darwin" os!)
+      (let [packages ["pkg-config"
+                      "automake"
+                      "texinfo"
+                      "jpeg"
+                      "giflib"
+                      "libtiff"
+                      "jansson"
+                      "libpng"
+                      "librsvg"
+                      "gnutls"
+                      "libgccjit"
+                      "tree-sitter"]
+            command (str/join " " (concat ["brew" "install"]
+                                          packages))]
+        (println "Installing OSX dependencies.")
+        (println command)))
+    (println "Operating System Detected: " os!)
+    (doseq [{:keys [command dir extra-env]} (concat dependency-commands
+                                                    build-commands)]
+      (when dir (fs/create-dirs dir))
+      (println (str "Executing: " command))
+      (shell {:dir dir :extra-env extra-env} command))))

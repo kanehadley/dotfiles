@@ -1,0 +1,6 @@
+{:paths ["."]
+ :tasks {:requires ([tasks :refer [build!]])
+         clean (shell {:dir "src/emacs"} "make" "distclean")
+         build (build!)
+         test (shell {:dir "src/emacs/src"} "./emacs" "--version")
+         install (shell {:dir "src/emacs"} "make" "install")}}
