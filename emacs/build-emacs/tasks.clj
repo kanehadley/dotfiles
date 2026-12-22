@@ -69,6 +69,7 @@
   (let [os! (-> (shell {:out :string} "uname -s")
                 :out
                 str/trim)
+        build-commands (generate-build-commands os!)
         git-command (str/join " "
                               ["git"
                                "clone"
@@ -115,20 +116,11 @@
                                           packages))]
         (println "Installing OSX dependencies.")
         (println command)))
-
     (println os!)
-    (fs/create-dirs "src")
-    (println (str "Executing: " git-command))
-    (comment (shell {:dir "src"} git-command))
-    (println (str "Executing: " autogen-command))
-    (comment (shell {:dir "src/emacs"
-                     :extra-env {"CC" "gcc-15"}} autogen-command))
-    (println (str "Executing: " configure-command))
-    (comment (shell {:dir "src/emacs"
-                     :extra-env {"CFLAGS" "-O2 -march=native"}}
-                    configure-command))
-    (println (str "Executing: " build-command))
-    (shell {:dir "src/emacs"} build-command)))
+    (doseq [{:keys [command dir extra-env]} build-commands]
+      (fs/create-dirs dir)
+      (println (str "Executing: " command))
+      (shell {:dir dir :extra-env extra-env} command))))
 
 (comment
 
