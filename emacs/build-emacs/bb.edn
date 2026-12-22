@@ -1,3 +1,4 @@
 {:paths ["."]
  :tasks {:requires ([tasks :refer [build!]])
-         build (build!)}}
+         build (build!)
+         test (shell {:dir "src/emacs/src"} "./emacs --version")}}
