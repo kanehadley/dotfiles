@@ -39,7 +39,8 @@
                          :extra-env {"CC" "gcc-15"}
                          :command "./autogen.sh"}
         additional-osx-flags ["--with-ns" "--with-xwidgets"]
-        build-flags (cond-> ["--disable-acl"
+        build-flags (cond-> [(str "--prefix=" (fs/path (fs/home)) "/bin")
+                             "--disable-acl"
                              "--disable-silent-rules"
                              "--with-gnutls"
                              "--without-x"
